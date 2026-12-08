@@ -185,6 +185,54 @@ func TestFileNotFound(t *testing.T) {
 	}
 }
 
+func TestStaticPathTraversal(t *testing.T) {
+	mux := setup()
+
+	for _, path := range []string{
+		"/static/../server.go",
+		"/static/css/../../server.go",
+		"/static/%2e%2e/server.go",
+		"/static/..%2fserver.go",
+		"/static/css/..%2f..%2fserver.go",
+	} {
+		w := httptest.NewRecorder()
+
+		req, err := http.NewRequest("GET", path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		mux.ServeHTTP(w, req)
+
+		if w.Code != 404 || strings.Contains(w.Body.String(), "package main") {
+			t.Fatalf("%s: expected 404 without file content, got %d", path, w.Code)
+		}
+	}
+}
+
+func TestStaticFile(t *testing.T) {
+	mux := setup()
+
+	for _, path := range []string{
+		"/static/css/linx.css",
+		"/static/css/highlight/tomorrow.css",
+		"/static/js/highlight/highlight.pack.js",
+	} {
+		w := httptest.NewRecorder()
+
+		req, err := http.NewRequest("GET", path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		mux.ServeHTTP(w, req)
+
+		if w.Code != 200 {
+			t.Fatalf("%s: expected 200, got %d", path, w.Code)
+		}
+	}
+}
+
 func TestDisplayNotFound(t *testing.T) {
 	mux := setup()
 	w := httptest.NewRecorder()

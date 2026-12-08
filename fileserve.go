@@ -80,6 +80,11 @@ func staticHandler(c web.C, w http.ResponseWriter, r *http.Request) {
 		}
 
 		filePath := strings.TrimPrefix(path, Config.sitePath+"static/")
+		if containsDotDot(filePath) {
+			notFoundHandler(c, w, r)
+			return
+		}
+
 		file, err := staticBox.Open(filePath)
 		if err != nil {
 			notFoundHandler(c, w, r)
@@ -91,6 +96,17 @@ func staticHandler(c web.C, w http.ResponseWriter, r *http.Request) {
 		http.ServeContent(w, r, filePath, timeStarted, file)
 		return
 	}
+}
+
+// containsDotDot reports whether v has a ".." path element; the static box
+// is opened from disk, where such an element escapes the static directory.
+func containsDotDot(v string) bool {
+	for _, ent := range strings.FieldsFunc(v, func(r rune) bool { return r == '/' || r == '\\' }) {
+		if ent == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 func checkFile(filename string) (metadata backends.Metadata, err error) {
